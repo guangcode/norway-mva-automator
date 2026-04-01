@@ -1,0 +1,82 @@
+# ============================================================
+# mva-melding-java — Configuration Reference
+#
+# Copy to application-local.yml and fill in CHANGE_ME values.
+# Never commit application-local.yml to version control.
+# ============================================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: mva-melding-java
+  redis:
+    host: localhost
+    port: 6379
+    password: CHANGE_ME
+
+# -----------------------------------------------------------------------
+# ID-porten — register your client at https://selvbetjening.digdir.no
+# Integration type: API-klient
+# Scopes: openid skatteetaten:mvameldinginnsending skatteetaten:mvameldingvalidering
+# Token endpoint authentication: private_key_jwt
+# -----------------------------------------------------------------------
+mva:
+  idporten:
+    client-id: CHANGE_ME              # Your Digdir client_id
+    kid: CHANGE_ME                    # Key ID registered at Digdir
+    private-key: CHANGE_ME            # PKCS8 RSA private key, base64
+    redirect-uri: https://your-app.example.com/api/mva/callback
+    login-domain: https://login.idporten.no
+    altinn-exchange-url: https://platform.altinn.no/authentication/api/v1/exchange/id-porten
+    scope: "openid skatteetaten:mvameldinginnsending skatteetaten:mvameldingvalidering"
+    aud: https://idporten.no
+
+  altinn:
+    validate-url: https://idporten.api.skatteetaten.no/api/mva/grensesnittstoette/mva-melding/valider
+    mva-instance-url: https://skd.apps.altinn.no/skd/mva-melding-innsending-v1/instances
+
+  # -----------------------------------------------------------------------
+  # Norwegian VAT code classification rules (Skatteetaten 2024)
+  #
+  # These defaults are correct for the Norwegian standard chart of accounts.
+  # Only change if Skatteetaten issues an updated code set.
+  # Reference: https://skatteetaten.github.io/mva-meldingen/english/informationmodels/
+  # -----------------------------------------------------------------------
+  codes:
+    all-vat-return-codes: 3,3U,31,31U,33,33U,5,5U,6,7,52,1,1Tap,1J,1Tilb,11,11T,13,13T,81,81J,81T,82,83,84,85,14,15,86,87,88,89,32,12,12T,51,91,92
+
+    sale-of-goods-and-services-in-norway: 3,3U,31,31U,33,33U,5,5U,6,7
+    sale-goods-and-services-to-foreign-countries: 52
+    buy-goods-and-services-in-norway: 1,1Tap,1J,1Tilb,11,11T,13,13T
+    buy-supplies-from-abroad: 14,15,81,81J,81T,82,83,84,85
+    buy-services-from-abroad: 86,87,88,89
+    fish-etc: 32,12,12T
+    klimaquotes-and-gold: 51,91,92
+
+    # Sign rules — amounts are negated before reporting for these codes
+    base-negate-codes: 3,3U,31,31U,33,33U,5,5U,6,52,32,51,81,81J,81T,83,86,88,91
+    vat-negate-codes: 3,3U,31,31U,33,33U,1,1Tap,1J,1Tilb,11,11T,13,13T,14,15,81,81J,81T,83,86,88,91,82,84,87,89,32,12,12T,92
+    vat-zero-codes: 5,5U,6,52,85,51
+
+    # Account codes for classifying entries as input / output VAT
+    in-vat-account-codes: 2710,2711,2712,2713,2714,2715,2716,2718,2719,2720
+    out-vat-account-codes: 2700,2701,2702,2703,2704,2705,2706,2707,2708
+
+    # Reverse-charge codes (produce both output and input VAT lines)
+    double-vat-codes: 81,81J,81T,83,86,88,91
+
+    # Display suppression — these columns are hidden in the XML and UI
+    null-basic-codes: 1,1Tap,1J,1Tilb,11,11T,13,13T,14,15,12,12T
+    null-vat-rate-codes: 5,5U,6,52,1,1Tap,1J,1Tilb,11,11T,13,13T,14,15,85,12,12T,51
+    null-vat-codes: ""
+
+    # Zero-rate codes — reported with sats="0" in the XML
+    zero-vat-codes: 5,5U,6,7,20,51,52,85
+
+    # Specification codes (carry a spesifikasjon element in the XML)
+    all-specification-codes: 1Tap,1J,1Tilb,11T,12T,13T,3U,31U,33U,5U,81J,81T
+
+    # Codes requiring a special targeted DB query
+    specific-query-codes: 85,5,51,52,5U,6
